@@ -41,10 +41,8 @@ Imports:
     stringr,
     tibble,
     tidyr,
-    uwot (== 0.1.16),
+    uwot,
     vegan
-Remotes:
-    uwot@0.1.16
 Suggests:
     covr,
     lintr,

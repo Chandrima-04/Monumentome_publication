@@ -44,9 +44,7 @@ dependencies:
   # Statistics and ordination
   - r-vegan
   - r-rstatix
-  # Pinned: UMAP coordinates change between uwot versions, and 0.1.16 reproduces the
-  # published layout of Figure 2A and Supplementary Figure 3.
-  - r-uwot=0.1.16
+  - r-uwot
   - r-ape
   # Bioconductor (taxonomy tree in Supplementary Figure 6)
   - bioconductor-ggtree

@@ -56,11 +56,11 @@ machine. The exceptions keep the original UMAP layout (see below).
     locally with `uwot` 0.1.16, which reproduces the original layout, and including
     every revision listed in `CHANGELOG.md`.
 
-  `uwot` is pinned to 0.1.16 in `environment.yml` and `DESCRIPTION`. That is
-  necessary but **not sufficient**: the render workflow with `uwot` 0.1.16 on Linux
-  (x86-64, OpenBLAS, run 46464288581) still produced a different layout, while a
-  macOS arm64 render with 0.1.16 reproduced the original. UMAP coordinates also depend
-  on the platform, BLAS/LAPACK, and the `irlba` and `RcppAnnoy` versions. Treat the
+  `uwot` is deliberately **not pinned**. Pinning it to 0.1.16 did not help: the render
+  workflow with `uwot` 0.1.16 on Linux (x86-64, OpenBLAS, run 46464288581) still
+  produced a different layout, while a macOS arm64 render with 0.1.16 reproduced the
+  original. UMAP coordinates also depend on the platform, BLAS/LAPACK, and the `irlba`
+  and `RcppAnnoy` versions. Treat the
   committed Figure 2A and S3 files as the reference: before committing re-rendered
   figures, compare them with the committed ones and restore them
   (`git checkout <commit> -- <files>`) if the layout must be kept.
