@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/Chandrima-04/Monumentome_publication/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Chandrima-04/Monumentome_publication/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-  <img alt="R >= 4.3" src="https://img.shields.io/badge/R-%E2%89%A5%204.3-276DC3.svg">
+  <img alt="R 4.3 or later" src="https://img.shields.io/badge/R-%E2%89%A5%204.3-276DC3.svg">
 </p>
 
 ---
