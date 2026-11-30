@@ -1,0 +1,67 @@
+# Fast checks on every push and pull request: unit, regression and drift tests,
+# R lint, and shellcheck on the SLURM scripts. Rendering the full notebooks is
+# slower and lives in render.yml.
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LANG: C.UTF-8
+  LC_ALL: C.UTF-8
+
+jobs:
+  tests:
+    name: Tests and lint (R ${{ matrix.r }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        r: ["release"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2
+        with:
+          r-version: ${{ matrix.r }}
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2
+        with:
+          extra-packages: |
+            any::testthat
+            any::lintr
+            any::covr
+
+      - name: Tests
+        run: Rscript tests/testthat.R
+
+      - name: Coverage of decontaminate_metaphlan.R
+        run: Rscript scripts/coverage.R
+
+      - name: Lint
+        run: make lint
+
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: shellcheck
+        run: shellcheck bash_script/*.sh
