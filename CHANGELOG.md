@@ -42,6 +42,12 @@ scheme in `docs/releasing.md`.
 - `paper_figures.html`, `supplementary_figures.html` and the outputs of Figures 2,
   4, 5, S2, S4 and S7 are regenerated.
 
+- **All figures re-rendered on CI.** Every file in `paper_output/` and both HTML
+  notebooks are replaced by the output of the `Render figures` workflow on Linux with
+  R 4.6.2. Data tables are unchanged. The UMAP layouts in Figure 2A and Supplementary
+  Figure 3 differ from the earlier renders (package-version sensitivity of UMAP);
+  everything else differs only in font rendering.
+
 ### Removed
 - `who_swabbed` column (names of people) from `input/Monumentome_metadata.csv`; it
   was not used by any code. The names remain in Git history.

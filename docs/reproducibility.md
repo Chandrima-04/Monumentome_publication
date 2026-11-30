@@ -35,10 +35,22 @@ environment (conda, or CI on Linux) does not need this.
 The `Render figures` GitHub Actions workflow repeats this check on Linux and
 uploads the rendered figures as an artifact.
 
-After the 2026-11-30 statistical revisions (see `CHANGELOG.md`), the outputs of
-Figures 1, 2, 4, 5, S2, S4 and S7 and both HTML notebooks were regenerated in the
-same environment and committed. The other figures in `paper_output/` are the
-original renders.
+### Committed figures
+
+Since 2026-11-30 every file in `paper_output/` and both HTML notebooks come from the
+`Render figures` GitHub Actions workflow (run 46448697642, commit `8035ecf`, Ubuntu
+26.04, R 4.6.2, packages from Posit Public Package Manager on that date), not from the
+authors' original machine.
+
+* The three tables in `paper_output/` and all of `input/` are byte-identical to the
+  earlier renders.
+* Bar charts, box plots, heatmaps, Venn diagrams and trees show the same data; they
+  differ from the original renders only in font rendering and spacing.
+* **The UMAP embeddings (Figure 2A, Supplementary Figure 3) have a different layout.**
+  The same seed and settings give different coordinates under newer `uwot`/`irlba`
+  versions. Group membership and the samples are unchanged, but the picture is not
+  the one in the original manuscript draft. If the manuscript figure must match an
+  earlier layout, re-render on the original package versions.
 
 ## Determinism
 
