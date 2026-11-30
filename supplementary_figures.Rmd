@@ -478,6 +478,7 @@ decontaminate_metaphlan <- function(root = ".",
                                     positive_control_type = "positive_control",
                                     positive_control_ids = QC_POSITIVE_CONTROLS,
                                     zymo_species = ZYMO_D6300_SPECIES,
+                                    mislabeled_ids = MISLABELED_SAMPLES,
                                     quiet = FALSE) {
   strip_s_suffix <- function(x) str_remove(as.character(x), "_S[0-9]+.*$")
 
@@ -489,10 +490,10 @@ decontaminate_metaphlan <- function(root = ".",
   sample_cols <- setdiff(names(mp), c("clade_name", "NCBI_tax_id"))
   sample_ids <- strip_s_suffix(sample_cols)
   # Mislabeled positive controls are not part of the analysis table.
-  drop_cols <- sample_cols[sample_ids %in% MISLABELED_SAMPLES]
-  if (length(drop_cols) != length(MISLABELED_SAMPLES)) {
+  drop_cols <- sample_cols[sample_ids %in% mislabeled_ids]
+  if (length(drop_cols) != length(mislabeled_ids)) {
     stop("Mislabeled samples missing from the MetaPhlAn table: ",
-         paste(setdiff(MISLABELED_SAMPLES, sample_ids), collapse = ", "))
+         paste(setdiff(mislabeled_ids, sample_ids), collapse = ", "))
   }
   sample_cols <- setdiff(sample_cols, drop_cols)
   sample_ids <- strip_s_suffix(sample_cols)
@@ -573,14 +574,30 @@ decontaminate_metaphlan <- function(root = ".",
   out <- bind_cols(tibble(clade_name = mp$clade_name), as_tibble(mat))
   if ("NCBI_tax_id" %in% names(mp)) out <- bind_cols(out[, 1], mp["NCBI_tax_id"], out[, -1])
 
+  # Write to a temporary file first. The table on disk is replaced only when its
+  # content (everything except the dated "#decontaminated" line) has changed, so
+  # re-running the notebooks does not rewrite a tracked input file just to bump
+  # the date. The final rename keeps a half-written table from ever being read.
   dir.create(dirname(table_out), showWarnings = FALSE, recursive = TRUE)
+  tmp_out <- tempfile("decontaminated_", tmpdir = dirname(table_out), fileext = ".tsv")
+  on.exit(unlink(tmp_out), add = TRUE)
   writeLines(
     c(header_lines,
       paste0("#decontaminated ", format(Sys.Date()), ": ", nrow(noise),
              " positive-control noise species subtracted at their ceiling, then renormalised to 100 per sample (decontaminate_metaphlan.R)")),
-    table_out
+    tmp_out
   )
-  write_tsv(out, table_out, append = TRUE, col_names = TRUE)
+  write_tsv(out, tmp_out, append = TRUE, col_names = TRUE)
+  undated <- function(path) {
+    if (!file.exists(path)) return(NULL)
+    x <- readLines(path)
+    x[!startsWith(x, "#decontaminated ")]
+  }
+  if (!identical(undated(tmp_out), undated(table_out))) {
+    if (!file.rename(tmp_out, table_out)) {
+      file.copy(tmp_out, table_out, overwrite = TRUE)
+    }
+  }
 
   noise <- noise %>% mutate(n_samples_affected = unname(samples_touched[species]))
   write_tsv(noise, noise_out)
