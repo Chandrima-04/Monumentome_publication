@@ -159,10 +159,11 @@ Follow-up commits after the audit, at the maintainer's request:
 20. `e8599e0` `docs:` record that the pin does not reproduce the UMAP layout on Linux
 21. `7809de1` `build:` remove the `uwot` pin, since it did not make the layout reproducible
 22. `0ac8cde` `docs:` this report updated with commits 13–21 and the current status
-23. `0414d12` `docs:` this report updated with commit 22 and the latest CI and render runs
+23. `0414d12`, `a0de183` and later `docs:` commits that only update this report (a
+    commit cannot list its own hash, so these are not enumerated one by one)
 
-Renders on `7809de1` (run 46519516630), `0ac8cde` (run 46531714487) and `0414d12`
-(run 46535376639), all with `uwot` 0.2.5, matched the committed figures except for PDF timestamps and the UMAP
+Renders on `7809de1` (run 46519516630), `0ac8cde` (run 46531714487), `0414d12`
+(run 46535376639) and `a0de183` (run 46536891651), all with `uwot` 0.2.5, matched the committed figures except for PDF timestamps and the UMAP
 layouts, so they were not committed; the original UMAP figures remain the reference.
 
 **History rewrite (2026-11-30).** The names of the people who swabbed each sample
@@ -192,9 +193,9 @@ other clones and in GitHub's cache for the closed PR #1 until GitHub Support pur
 | ShellCheck | `make shellcheck` | 0 findings | Verified |
 | Clean checkout | `git archive HEAD` → `make check` | all pass | Verified |
 | Golden regression | in the test suite | decontaminated table and noise list identical | Verified |
-| Full render | `Render figures` workflow on GitHub | pass on `0414d12` (run 46535376639); inputs unchanged; outputs match except UMAP layout and PDF dates | Verified |
+| Full render | `Render figures` workflow on GitHub | pass on `a0de183` (run 46536891651); inputs unchanged; outputs match except UMAP layout and PDF dates | Verified |
 | Conda environment | `mamba env create` | solve OK; install blocked by the sandbox | Partially verified |
-| CI workflows | `CI` on GitHub | pass on `0414d12` (run 46534823826): tests, lint, ShellCheck | Verified |
+| CI workflows | `CI` on GitHub | pass on `a0de183` (run 46536561056): tests, lint, ShellCheck | Verified |
 | Markdown links | script over README and docs | all relative links resolve | Verified |
 | SLURM scripts on the cluster | – | – | Not verified (no cluster access) |
 | CITATION.cff schema | YAML parses | `cffconvert --validate` not run | Partially verified |
