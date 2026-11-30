@@ -1,0 +1,56 @@
+# Conda environment for rendering the publication figures and running the tests.
+#
+#   conda env create -f environment.yml      # or: mamba env create -f environment.yml
+#   conda activate monumentome-figures
+#   make figures                             # or: make test
+#
+# The upstream sequence-processing steps (Trim Galore, Bowtie2, MetaPhlAn 4) run
+# on the HPC cluster in their own environments; see bash_script/ and
+# docs/reproducibility.md. They are deliberately not part of this environment.
+name: monumentome-figures
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - r-base=4.4
+  - pandoc
+  # Rendering
+  - r-rmarkdown
+  - r-knitr
+  # Data handling
+  - r-readr
+  - r-readxl
+  - r-dplyr
+  - r-tidyr
+  - r-stringr
+  - r-stringi
+  - r-tibble
+  - r-rlang
+  # Plotting
+  - r-ggplot2
+  - r-patchwork
+  - r-cowplot
+  - r-gridextra
+  - r-ggnewscale
+  - r-ggpubr
+  - r-ggvenndiagram
+  - r-pheatmap
+  - r-scales
+  - r-colorspace
+  - r-polychrome
+  - r-pals
+  - r-magick
+  # Statistics and ordination
+  - r-vegan
+  - r-rstatix
+  - r-uwot
+  - r-ape
+  # Bioconductor (taxonomy tree in Supplementary Figure 6)
+  - bioconductor-ggtree
+  - bioconductor-ggtreeextra
+  # Development and tests
+  - r-testthat
+  - r-lintr
+  - r-covr
+  - shellcheck

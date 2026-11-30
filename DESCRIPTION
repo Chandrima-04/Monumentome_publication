@@ -1,0 +1,52 @@
+Type: Project
+Package: monumentome.publication
+Title: Analysis Code and Figures for the Monumentome Study
+Version: 1.0.0
+Authors@R:
+    person("Chandrima", "Bhattacharya", role = c("aut", "cre", "cph"))
+Description: Preprocessing scripts and R Markdown notebooks that turn MetaPhlAn 4
+    profiles of microbes swabbed from monuments into the main and supplementary
+    figures of the Monumentome publication. This file is not used to build an R
+    package; it declares the R dependencies so they can be installed with
+    remotes::install_deps(dependencies = TRUE) or pak::local_install_deps().
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends:
+    R (>= 4.3)
+Imports:
+    ape,
+    colorspace,
+    cowplot,
+    dplyr,
+    ggnewscale,
+    ggplot2,
+    ggpubr,
+    ggtree,
+    ggtreeExtra,
+    ggVennDiagram,
+    gridExtra,
+    knitr,
+    magick,
+    pals,
+    patchwork,
+    pheatmap,
+    Polychrome,
+    readr,
+    readxl,
+    rlang,
+    rmarkdown,
+    rstatix,
+    scales,
+    stringi,
+    stringr,
+    tibble,
+    tidyr,
+    uwot,
+    vegan
+Suggests:
+    covr,
+    lintr,
+    testthat (>= 3.0.0),
+    withr
+biocViews: Software
+Config/testthat/edition: 3
