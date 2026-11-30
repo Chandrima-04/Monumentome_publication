@@ -120,8 +120,8 @@ Checked by two independent reviews with executable checks against the real data:
 
 | ID | Sev | Finding | Status |
 | --- | --- | --- | --- |
-| S1 | P3 | `trim_gallore.sh` contains a personal e-mail address (`--mail-user`) | Flagged, not removed (author's own address, already public) |
-| S2 | P3 | Metadata includes `who_swabbed` (people's names) and swab coordinates | Flagged for the authors |
+| S1 | P3 | `trim_gallore.sh` contains a personal e-mail address (`--mail-user`) | Removed (commit 11) |
+| S2 | P3 | Metadata includes `who_swabbed` (people's names) and swab coordinates | `who_swabbed` removed and purged from history; coordinates kept (study data) |
 | S3 | – | No credentials, tokens or keys found in the tree | Verified by inspection of all text files |
 | S4 | – | New CI uses a read-only token, `persist-credentials: false`, SHA-pinned actions | Implemented |
 
@@ -149,6 +149,19 @@ Follow-up commits after the audit, at the maintainer's request:
 10. `6152e6c` `fix:` Figure 1B excludes the sequencing controls (K1)
 11. `7bc522a` `chore:` remove a personal e-mail address from `trim_gallore.sh`; Bowtie2 array range 0-231. (This commit originally also dropped the `who_swabbed` column; after the history rewrite the column is absent from every commit, so the commit no longer touches the metadata.)
 12. `e1a6b58` `fix:` statistical revisions and disclosures (K2–K4, Q1–Q8); regenerated Figures 2, 4, 5, S2, S4, S7 and both HTML notebooks
+13. `997b685` `docs:` this report updated with the post-rewrite commit hashes
+14. `8035ecf` `ci:` keep the magrittr pipe under newer `lintr` defaults (fixed the first CI lint failure)
+15. `fae6294` `chore:` commit the figures rendered by the `Render figures` workflow (Linux, R 4.6.2)
+16. `1d53111` `ci:` record real package versions in the render workflow's `sessionInfo.txt`; document the CI figures
+17. `8b37f07` `fix:` restore the original UMAP layout in Figure 2A, Supplementary Figure 3, the Figure 2 page and both HTML notebooks
+18. `488ab10` `build:` pin `uwot` to 0.1.16
+19. `9cba610` `build:` install the pinned `uwot` from the CRAN archive (`Remotes:`)
+20. `e8599e0` `docs:` record that the pin does not reproduce the UMAP layout on Linux
+21. `7809de1` `build:` remove the `uwot` pin, since it did not make the layout reproducible
+
+A render on `7809de1` (run 46519516630, `uwot` 0.2.5) matched the committed figures
+except for PDF timestamps and the UMAP layouts, so it was not committed; the original
+UMAP figures remain the reference.
 
 **History rewrite (2026-11-30).** The names of the people who swabbed each sample
 were removed from every commit of `main` and `develop`: the original metadata CSV was
@@ -161,7 +174,8 @@ other clones and in GitHub's cache for the closed PR #1 until GitHub Support pur
 **Deliberately not done:**
 
 - **No move to `src/`, and no extraction of helpers into a package.** Both notebooks are self-contained by design; see ADR 0001. Drift tests replace the safety a single copy would give.
-- **No re-rendered figures committed during the audit itself.** The figures changed by the later revisions (commits 10 and 12) were regenerated and committed; the rest are the manuscript versions.
+- **No re-rendered figures committed during the audit itself.** The figures changed by the later revisions (commits 10 and 12) were regenerated, and commit 15 replaced `paper_output/` with the CI render. The UMAP figures keep the original layout (commit 17).
+- **No `uwot` pin.** Pinning 0.1.16 reproduced the original UMAP layout on macOS arm64 but not on Linux CI (commits 18–21); the committed UMAP files are the reference instead.
 - **No `renv.lock`.** A lockfile made on this machine would record my versions, not the authors'. `environment.yml` and `DESCRIPTION` declare what is needed instead.
 - **No performance work.** Renders take about 1 minute each and decontamination about 3 s, so there is no bottleneck worth the risk.
 - **No code of conduct.** A single-author analysis repository; add one if outside contributions grow.
@@ -170,15 +184,15 @@ other clones and in GitHub's cache for the closed PR #1 until GitHub Support pur
 
 | Check | Command | Result | Status |
 | --- | --- | --- | --- |
-| Tests | `make test` | `[ FAIL 0 \| WARN 9 \| SKIP 0 \| PASS 123 ]` (the warnings say packages were built under R 4.3.3) | Verified |
+| Tests | `make test` | `[ FAIL 0 \| WARN 9 \| SKIP 0 \| PASS 139 ]` (the warnings say packages were built under R 4.3.3) | Verified |
 | Coverage | `make coverage` | `decontaminate_metaphlan.R`: 90.6% of lines | Verified |
 | Lint | `make lint` | 0 lints | Verified |
 | ShellCheck | `make shellcheck` | 0 findings | Verified |
 | Clean checkout | `git archive HEAD` → `make check` | all pass | Verified |
 | Golden regression | in the test suite | decontaminated table and noise list identical | Verified |
-| Full render | both notebooks, clean export | pass; outputs compared (§3) | Partially verified (local `irlba` stand-in) |
+| Full render | `Render figures` workflow on GitHub | pass on `7809de1` (run 46519516630); inputs unchanged; outputs match except UMAP layout and PDF dates | Verified |
 | Conda environment | `mamba env create` | solve OK; install blocked by the sandbox | Partially verified |
-| CI workflows | YAML parses; actions pinned to SHAs of v7.0.1 / v2 / v7.0.2 | not yet run on GitHub | **Not verified** |
+| CI workflows | `CI` on GitHub | pass on `7809de1` (run 46507978279): tests, lint, ShellCheck | Verified |
 | Markdown links | script over README and docs | all relative links resolve | Verified |
 | SLURM scripts on the cluster | – | – | Not verified (no cluster access) |
 | CITATION.cff schema | YAML parses | `cffconvert --validate` not run | Partially verified |
@@ -189,41 +203,41 @@ Scores are 0–10; the weighted total is out of 100.
 
 | Category (weight) | Before | After | Evidence |
 | --- | --- | --- | --- |
-| Functional correctness (15) | 7 | 7.5 | Results reproduce. F1–F5 fixed; K1–K4 open. |
+| Functional correctness (15) | 7 | 8 | Results reproduce. F1–F5 and K1–K4 resolved (K4 fact and Q2 still open in `docs/known-issues.md`). |
 | Code quality (10) | 6 | 6.5 | Clear, commented code with invariant checks. Large chunks and duplication remain. |
 | Architecture (10) | 6 | 6.5 | Sensible 3-layer flow, now documented (ADRs). Monolithic figure chunks. |
-| Automated testing (15) | 0 | 7 | 123 expectations, a golden regression and drift guards. The notebooks are covered only by the render workflow. |
+| Automated testing (15) | 0 | 7 | 139 expectations, a golden regression and drift guards. The notebooks are covered only by the render workflow. |
 | Documentation (10) | 3 | 8 | README, 8 docs, ADRs, known issues. Upstream tool versions are still unrecorded. |
 | Security (10) | 6 | 8 | No secrets. Hardened scripts and CI. PII flagged. |
 | Dependency management (5) | 1 | 7 | `DESCRIPTION` and `environment.yml`. No lockfile. |
-| CI/CD (10) | 0 | 7 | Workflows written, but not yet run on GitHub. No release automation. |
+| CI/CD (10) | 0 | 8 | Both workflows pass on GitHub. No release automation. |
 | Reproducibility (5) | 4 | 8 | Committed inputs and outputs, a validation record, seeds. Raw-read steps can't be checked here. |
 | Performance and reliability (5) | 6 | 7 | Atomic writes and fail-fast scripts. |
 | Developer and AI-agent experience (5) | 2 | 8 | Makefile, AGENTS.md, developer guide, templates. |
-| **Weighted total** | **38.0** | **72.8** | "Functional but requires improvement" → "Professional" is reachable (§9) |
+| **Weighted total** | **38.0** | **74.5** | "Functional but requires improvement" → "Professional" is reachable (§9) |
 
 ## 8. Risk assessment
 
 - **Compatibility.** No public interface changed. `decontaminate_metaphlan()` gained an optional argument. SLURM defaults are unchanged. One behaviour change: the sample list is now read one entry per line (`mapfile`), where the old code split on any whitespace. That is the same for a one-name-per-line file.
 - **Scientific validity.** Unchanged by this work; open questions are listed in §4.
 - **Breaking changes or migration.** None.
-- **Unverified.** GitHub-hosted CI runs, a conda install on a normal machine, and the SLURM scripts on the cluster.
+- **Unverified.** A conda install on a normal machine, and the SLURM scripts on the cluster. UMAP layouts differ between platforms and `uwot` versions, so a re-render cannot reproduce Figure 2A and Supplementary Figure 3 exactly.
 
 ## 9. Roadmap
 
 **Now (before submission or archiving)**
 
-1. Decide K1–K4. Re-render if any changes, and record before/after values in `CHANGELOG.md`.
+1. ~~Decide K1–K4.~~ Done (commits 10 and 12; before/after values in `CHANGELOG.md`). Still open: the K4 fact check and Q2 in `docs/known-issues.md`.
 2. Record the upstream tool versions and the merge command in `docs/reproducibility.md`.
-3. Merge `develop`, check that both workflows pass on GitHub, then tag `v1.0.0` and archive it on Zenodo for a DOI.
+3. Both workflows now pass on `develop`. Merge `develop` into `main` when the authors are ready, then tag `v1.0.0` and archive it on Zenodo for a DOI.
 4. Add ORCID, affiliations and co-authors to `CITATION.cff`.
-5. Decide on the personal e-mail address and the `who_swabbed` column (S1, S2).
+5. ~~Decide on the personal e-mail address and the `who_swabbed` column (S1, S2).~~ Done; ask GitHub Support to purge the cached blob behind the closed PR #1.
 
 **Next minor release**
 
-- Print a message listing samples that have no profile (K3), rather than dropping them silently.
-- Give dispersion (`betadisper`) alongside PERMANOVA, and consider monument-level (non-pseudo-replicated) tests (Q1, Q2).
-- Rename `bray_*` variables in Figure 2F.
+- ~~List samples that have no profile (K3).~~ Done (commit 12).
+- ~~Give dispersion (`betadisper`) alongside PERMANOVA (Q1).~~ Done (commit 12). Monument-level (non-pseudo-replicated) tests (Q2) remain open.
+- ~~Rename `bray_*` variables in Figure 2F.~~ Done (commit 12).
 
 **Longer term**
 
@@ -237,6 +251,8 @@ Scores are 0–10; the weighted total is out of 100.
 - Enable Dependabot alerts and private vulnerability reporting.
 
 ## 10. Pull request
+
+Drafted at the time of the audit (PR #1, closed unmerged; development stays on `develop`). Counts and status below are as of then: the suite now has 139 expectations, both workflows pass on GitHub, and K1–K4 and Q1, Q3–Q8 have been applied.
 
 **Title:** Add tests, CI, docs and reproducibility tooling; fix knit-time input churn and fragile SLURM scripts
 
