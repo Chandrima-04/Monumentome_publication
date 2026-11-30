@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: >-
+  If you use this code or data, please cite the Monumentome publication and this
+  repository.
+title: "Monumentome publication: analysis code and figures"
+type: software
+authors:
+  - family-names: Bhattacharya
+    given-names: Chandrima
+repository-code: "https://github.com/Chandrima-04/Monumentome_publication"
+license: MIT
+keywords:
+  - metagenomics
+  - built environment
+  - cultural heritage
+  - biodeterioration
+  - MetaPhlAn
+  - microbiome
+abstract: >-
+  Sequence-processing scripts (Trim Galore, Bowtie2 human-read removal,
+  MetaPhlAn 4) and R Markdown notebooks that produce the main and supplementary
+  figures of the Monumentome study of microbial communities on monuments,
+  including positive-control noise subtraction of the MetaPhlAn profiles.
