@@ -1079,7 +1079,7 @@ The combined figure is `paper_output/FigureS2_sequencing_bases.pdf` and `paper_o
 
 # Supplementary Figure 3. Species UMAP colored by place, season, material, and climate
 
-This is the same kind of species UMAP as the analysis notebook's confounding figure, redrawn for the supplement. Samples are those with at least 2 detected species. The embedding is Hellinger-transformed species abundance, then UMAP with the same seed and settings as Figure 2A in the main text. One embedding is colored six ways. An ellipse is drawn only for a group with at least 3 samples.
+This is the same kind of species UMAP as the analysis notebook's confounding figure, redrawn for the supplement. Samples are those with at least 2 detected species. The embedding is Hellinger-transformed species abundance, then UMAP with the same seed and settings as Figure 2A in the main text. One embedding is colored six ways. An ellipse is drawn only for a group with at least 4 samples (ggplot2's `stat_ellipse()` cannot fit one to fewer).
 
 Material uses the paper colors: rock/stone green, granite pink, metal brown, marble dark yellow, others blue. The other panels use Paul Tol's color-blind-safe set. Within each of those panels the largest group gets the first, darkest color. Monument names are printed with spaces instead of underscores. The default ggplot rainbow is not used, because several of those hues collapse for red-green color blindness.
 
@@ -1156,7 +1156,7 @@ plot_confounder_umap <- function(data, group_col, title, tag, colors, legend_tit
   dat <- data %>%
     mutate(.group = as.character(.data[[group_col]])) %>%
     filter(!is.na(.group), .group != "", .group != "Unknown")
-  ellipse_dat <- dat %>% add_count(.group, name = ".n") %>% filter(.n >= 3)
+  ellipse_dat <- dat %>% add_count(.group, name = ".n") %>% filter(.n >= 4)  # stat_ellipse needs n - 1 >= 3
   p <- ggplot(dat, aes(UMAP1, UMAP2, color = .group)) +
     geom_point(size = gs(3), alpha = 0.9) +
     scale_color_manual(values = colors, name = legend_title, drop = TRUE) +
@@ -1870,7 +1870,9 @@ is_result <- local({
   cluster_matrix$sample <- NULL
   cluster_matrix <- as.matrix(cluster_matrix)
 
-  # Keep every focal sample with at least one IS cluster (104 of 112).
+  # Every sample that reaches this point has at least one IS cluster, because
+  # cluster_matrix is built only from rows of the IS table. Focal samples with no
+  # rows in the IS table (8 of 112) were already dropped by the filter on ISdat.
   keep_samples <- rownames(cluster_matrix)[rowSums(cluster_matrix > 0) >= 1]
   cluster_matrix <- cluster_matrix[keep_samples, colSums(cluster_matrix[keep_samples, , drop = FALSE]) > 0, drop = FALSE]
   ISdat <- ISdat %>% filter(sample %in% keep_samples)
