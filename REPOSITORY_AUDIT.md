@@ -79,7 +79,7 @@ Severity scale: P0 = critical, P1 = high, P2 = moderate, P3 = minor, P4 = option
 | F6 | P3 | `decontaminate_metaphlan.R` | The mislabeled-control IDs were a hard-coded global, so the function could not be tested on synthetic data. | `mislabeled_ids` argument; default unchanged | Unit tests |
 | F7 | P3 | `decontaminate_metaphlan.R` | CRLF line endings, while the copies in the notebooks used LF | Converted to LF; `.gitattributes` added | Drift test |
 
-### Confirmed, not changed (they alter published results; authors to decide)
+### Confirmed; later implemented at the maintainer's request (see CHANGELOG)
 
 | ID | Sev | Location | Finding | Impact |
 | --- | --- | --- | --- | --- |

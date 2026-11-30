@@ -297,8 +297,13 @@ jaccard_beta <- function(mat, group, nperm = 999L, seed = 123L, trymax = 200L, m
   scores <- as.data.frame(vegan::scores(nmds, display = "sites"))
   names(scores) <- c("NMDS1", "NMDS2")
   rownames(scores) <- rownames(pa)
+  # PERMANOVA is sensitive to differences in spread as well as in location, so the
+  # homogeneity of group dispersions is tested alongside it (PERMDISP).
+  set.seed(seed)
+  dispersion <- vegan::permutest(vegan::betadisper(d, grp$focal_group), permutations = nperm)
   list(
     dist = d, permanova = permanova, nmds = nmds, scores = scores, stress = nmds$stress,
+    dispersion = dispersion, dispersion_p = dispersion$tab[["Pr(>F)"]][1],
     dropped_samples = dropped_samples, n_samples = nrow(pa), n_taxa = ncol(pa)
   )
 }
@@ -677,6 +682,8 @@ size_samples <- metadata %>%
     original_bases_gb = as.numeric(original_total_bases) / 1e9,
     clean_bases_gb = as.numeric(host_removed_total_bases) / 1e9
   ) %>%
+  # A sample with no MetaPhlAn column has no profile; it is not a sample with 0 species.
+  filter(sample_name_clean %in% sample_cols) %>%
   left_join(species_counts, by = "sample_name_clean") %>%
   mutate(
     n_species = replace_na(n_species, 0L),
@@ -900,11 +907,11 @@ knitr::kable(
 
 # Supplementary Figure 2. Sequenced bases, species, and clean bases
 
-Both panels use sequenced bases from the metadata, not the compressed FASTQ file size. Original bases are `original_total_bases`. Clean bases are `host_removed_total_bases`, the bases left after adapter trimming and human-read removal. Both are drawn in gigabases. Positive and negative sequencing controls are not monument samples and are left out of both panels. A sample with no original base count is not drawn. A sample with no host-removed base count stays in panel A and is left out of the paired comparison in panel B.
+Both panels use sequenced bases from the metadata, not the compressed FASTQ file size. Original bases are `original_total_bases`. Clean bases are `host_removed_total_bases`, the bases left after adapter trimming and human-read removal. Both are drawn in gigabases. Positive and negative sequencing controls are not monument samples and are left out of both panels. A sample with no original base count is not drawn. A sample with no host-removed base count stays in panel A and is left out of panel B. A sample with no MetaPhlAn profile (no column in the table; these are listed in `paper_figures.Rmd`) has no species count and is not drawn in either panel, rather than being plotted as 0 species.
 
 The analysis notebook drew this scatter from trimmed sequencing depth and added a linear regression line. Panel A keeps dropped samples red and drops the line. The x value is the original R1+R2 sequenced bases. The y value is the species count from the transformed table above: rows that end at `s__`, not genus rows and not `t__` bins. Spearman correlation is `stats::cor.test` (`exact = FALSE` because of ties). A sample is retained at 2 or more of those species.
 
-Panel B gives each monument on the original `monument` list two boxes: original R1+R2 bases, and bases left after adapter trimming and human removal. Clean bases are lower than original bases for every sample. Collapsed site codes and the five focal groups are not used. Monuments with at least 6 paired samples are tested with `rstatix::wilcox_test(paired = TRUE)` on log10 bases, then Benjamini-Hochberg adjustment across those monuments. A `*` marks adjusted p < 0.05. Monuments with fewer than 6 pairs are listed and not tested.
+Panel B gives each monument on the original `monument` list two boxes: original R1+R2 bases, and bases left after adapter trimming and human removal. Clean bases are lower than original bases for every sample, because they are what is left of the same reads, so no test is drawn: a paired test of clean against original would be significant by construction. Instead the percentage after each monument name is the median share of its original bases kept after trimming and host removal, and the table below gives the range. Collapsed site codes and the five focal groups are not used.
 
 Original bases are dark grey. Clean bases are sky blue (`#56B4E9`). Those fills are library stage, not material.
 
@@ -980,49 +987,31 @@ size_long <- paired_sizes %>%
   ) %>%
   arrange(monument_name, library, sample_name_clean)
 
-size_tests <- size_long %>%
+# Clean bases are a subset of the original bases of the same library, so a paired test of
+# "clean < original" is true by construction and carries no information. Instead each
+# monument is labelled with the median percentage of its sequenced bases that was kept.
+retention <- paired_sizes %>%
+  mutate(percent_kept = 100 * clean_bases_gb / original_bases_gb) %>%
   group_by(monument_name) %>%
-  filter(n_distinct(sample_name_clean) >= 6) %>%
-  rstatix::wilcox_test(
-    log10_gb ~ library,
-    paired = TRUE,
-    exact = FALSE,
-    p.adjust.method = "none"
+  summarise(
+    n_pairs = n(),
+    median_percent_kept = median(percent_kept),
+    min_percent_kept = min(percent_kept),
+    max_percent_kept = max(percent_kept),
+    .groups = "drop"
   ) %>%
-  rstatix::adjust_pvalue(method = "BH") %>%
-  rstatix::add_significance("p.adj") %>%
-  ungroup() %>%
-  left_join(pair_counts, by = "monument_name") %>%
-  transmute(
-    monument = monument_name,
-    n_pairs,
-    statistic,
-    p,
-    p_adj = p.adj,
-    significance = p.adj.signif
-  )
+  arrange(desc(n_pairs), monument_name)
 
 if (!is_print()) knitr::kable(
-  size_tests,
-  digits = 3,
-  caption = "Paired Wilcoxon signed-rank test of log10 original bases versus log10 clean bases. P-values are Benjamini-Hochberg adjusted across tested monuments."
+  retention,
+  digits = 1,
+  caption = "Percentage of original sequenced bases kept after adapter trimming and human-read removal, per monument."
 )
 
-not_tested <- pair_counts %>%
-  filter(n_pairs < 6) %>%
-  arrange(desc(n_pairs), monument_name)
-if (nrow(not_tested) > 0 && !is_print()) {
-  knitr::kable(
-    not_tested,
-    caption = "Monuments not tested: fewer than 6 samples with both original bases and clean bases."
-  )
-}
-
-sig_monuments <- size_tests %>%
-  filter(is.finite(p_adj), p_adj < 0.05) %>%
-  pull(monument)
 monument_labels <- setNames(monument_levels, monument_levels)
-monument_labels[sig_monuments] <- paste0(monument_labels[sig_monuments], " *")
+kept_lookup <- setNames(retention$median_percent_kept, retention$monument_name)
+monument_labels <- paste0(monument_labels, " (", sprintf("%.0f%%", kept_lookup[monument_levels]), ")")
+names(monument_labels) <- monument_levels
 
 library_long <- paired_sizes %>%
   select(sample_name_clean, monument_name, original_bases_gb, clean_bases_gb) %>%
@@ -1232,9 +1221,9 @@ The combined figure is `paper_output/FigureS3_umap_confounders.pdf` and `paper_o
 
 Figure 2 in the main text is the species comparison of the five focal groups. This figure repeats four of those panels at genus and at phylum: accumulated richness, Shannon diversity, Jaccard NMDS, and the median Jaccard heatmap. Genus is the left column. Phylum is the right column.
 
-The samples are the same five focal groups, kept when a sample has at least 2 detected species. Genus and phylum values are the MetaPhlAn rows that end at `g__` and `p__`. They are not renormalized. Accumulation and Jaccard distances use presence. Shannon uses the reported abundances. The group colors are the material colors from the main figures. Axis names are stacked, and legend names use a plain hyphen.
+The samples are the same five focal groups, kept when a sample has at least 2 detected species. Genus and phylum values are the MetaPhlAn rows that end at `g__` and `p__`. They are not renormalized. MetaPhlAn 4 also reports genus-level genome bins (`GGB…`) and placeholder clades such as `…_unclassified` at these ranks; they are counted as taxa like any named genus or phylum, so a genus count here includes unnamed genome bins. Accumulation and Jaccard distances use presence. Shannon uses the reported abundances. The group colors are the material colors from the main figures. Axis names are stacked, and legend names use a plain hyphen.
 
-Shannon uses a Kruskal-Wallis test. The NMDS uses Jaccard distances, PERMANOVA with 999 permutations, and the same seed as Figure 2. Taxa detected in only one sample are omitted, as in Figure 2, so that the NMDS does not collapse. The heatmap shows one triangle: the diagonal is the median distance inside a group, and the other filled cells are the median distance between two groups.
+Shannon uses a Kruskal-Wallis test. The NMDS uses Jaccard distances, PERMANOVA with 999 permutations, and the same seed as Figure 2; as in Figure 2E, the subtitle also gives the PERMDISP test for homogeneous dispersions, which PERMANOVA assumes. Taxa detected in only one sample are omitted, as in Figure 2, so that the NMDS does not collapse. The heatmap shows one triangle: the diagonal is the median distance inside a group, and the other filled cells are the median distance between two groups.
 
 ```{r figure-sup4, fig.width=14, fig.height=22, out.width="100%"}
 FIGS4_DIR <- file.path(OUTPUT_DIR, "FigureS4")
@@ -1383,8 +1372,9 @@ focal_rank_panels <- function(prefix, rank_label, tags) {
       tag = tags[3],
       title = paste(rank_label, "Jaccard NMDS"),
       subtitle = sprintf(
-        "n = %d; stress = %.3f\nPERMANOVA R2 = %.3f, %s",
-        rank_beta$n_samples, rank_beta$stress, permanova$R2[1], perm_p_text(permanova$`Pr(>F)`[1])
+        "n = %d; stress = %.3f\nPERMANOVA R2 = %.3f, %s\ndispersion (PERMDISP) %s",
+        rank_beta$n_samples, rank_beta$stress, permanova$R2[1], perm_p_text(permanova$`Pr(>F)`[1]),
+        perm_p_text(rank_beta$dispersion_p)
       ),
       x = "NMDS1",
       y = "NMDS2"
@@ -1617,7 +1607,7 @@ The heatmap is `paper_output/FigureS5_shared_core_species.pdf` and `paper_output
 
 # Supplementary Figure 6. Taxonomy tree of the Microbe Directory species, with group prevalence and traits
 
-The directory contains characterised species only. Of the 1,741 species detected in the five focal groups, 224 (12.9%) match a species record there. The other 1,517, including unnamed species-level genome bins, have no record and are not annotated. The matched Microbe Directory rows are written to `paper_output/FigureS6_microbe_directory_annotations.tsv`. A species with more than one directory row keeps every row. Volunteer names are omitted.
+The directory contains characterised species only. Of the 1,741 species detected in the five focal groups, 224 (12.9%) match a species record there. The other 1,517, including unnamed species-level genome bins, have no record and are not annotated. The matched Microbe Directory rows are written to `paper_output/FigureS6_microbe_directory_annotations.tsv`. A species with more than one directory row keeps every row; where those rows disagree, a trait counts as present if any row reports it. Matching is by exact species name, so a species that MetaPhlAn and the directory name differently (for example *Rhodococcoides fascians* in MetaPhlAn 4 and *Rhodococcus fascians* in the directory) is not matched. Volunteer names are omitted.
 
 ```{r figure-sup6, fig.width=14, fig.height=12, out.width="100%"}
 FIGS6_DIR <- file.path(OUTPUT_DIR, "FigureS6")
@@ -2091,8 +2081,9 @@ is_result <- local({
       tag = "E",
       title = "Jaccard NMDS of IS clusters",
       subtitle = sprintf(
-        "n = %d; stress = %.3f\nPERMANOVA R2 = %.3f, %s",
-        is_beta$n_samples, is_beta$stress, permanova$R2[1], perm_p_text(permanova$`Pr(>F)`[1])
+        "n = %d; stress = %.3f\nPERMANOVA R2 = %.3f, %s\ndispersion (PERMDISP) %s",
+        is_beta$n_samples, is_beta$stress, permanova$R2[1], perm_p_text(permanova$`Pr(>F)`[1]),
+        perm_p_text(is_beta$dispersion_p)
       ),
       x = "NMDS1",
       y = "NMDS2"
@@ -2136,6 +2127,7 @@ is_result <- local({
     n_elements_input = nrow(is_input_table),
     n_samples_input = n_distinct(is_input_table$sample),
     n_samples_used = nrow(cluster_matrix),
+    n_focal_without_is = sum(!focal_sample_key_is$sample_name_clean %in% is_input_table$sample),
     n_elements_used = nrow(ISdat),
     n_clusters_used = ncol(cluster_matrix),
     n_clusters_shared = sum(rowSums(group_matrix) >= 2),
@@ -2151,7 +2143,7 @@ is_result <- local({
 knitr::include_graphics(is_result$files)
 ```
 
-This figure summarizes the IS elements called in the assemblies, from `input/ISelements_LengthComplFamClusterInfo_UPDATED.xlsx` (`r is_result$n_elements_input` IS elements in `r is_result$n_samples_input` samples). The samples are the focal-group samples of the main figures (positive and negative controls removed, at least two detected species). Every focal sample with at least one IS cluster is kept. This leaves `r is_result$n_samples_used` samples and `r format(is_result$n_elements_used, big.mark = ",")` IS elements in `r format(is_result$n_clusters_used, big.mark = ",")` clusters. The three Tel Megiddo `control` swabs are kept, as in the main figures. PAIS-NN ecosystem assignments are in Figure 4.
+This figure summarizes the IS elements called in the assemblies, from `input/ISelements_LengthComplFamClusterInfo_UPDATED.xlsx` (`r is_result$n_elements_input` IS elements in `r is_result$n_samples_input` samples). The samples are the focal-group samples of the main figures (positive and negative controls removed, at least two detected species). Every focal sample with at least one IS cluster is kept. `r is_result$n_focal_without_is` of the 112 focal samples have no row in the IS table and are left out of every panel. The table does not say whether that means no IS element was found or that the sample was not assembled, so they are not drawn as zero. This leaves `r is_result$n_samples_used` samples and `r format(is_result$n_elements_used, big.mark = ",")` IS elements in `r format(is_result$n_clusters_used, big.mark = ",")` clusters. The three Tel Megiddo `control` swabs are kept, as in the main figures. PAIS-NN ecosystem assignments are in Figure 4.
 
 A shows the number of IS elements per sample (Kruskal-Wallis p = `r signif(is_result$p_count, 3)`). B is an UpSet plot of the IS clusters shared between groups. `r format(is_result$n_clusters_shared, big.mark = ",")` of the `r format(is_result$n_clusters_used, big.mark = ",")` clusters occur in two or more groups. The intersection bars use a log10 axis, because the counts run from one to tens of thousands, and each bar is labeled with its exact count. ComplexUpset, used in `Script/MonumentIS.R`, does not run with the installed ggplot2 4.x, so the plot is drawn directly in ggplot. C is IS cluster richness per sample (Kruskal-Wallis p = `r signif(is_result$p_richness, 3)`). D is the Shannon diversity of IS clusters (Kruskal-Wallis p = `r signif(is_result$p_shannon, 3)`). E is a Jaccard NMDS of cluster presence or absence. Clusters found in only one sample are omitted, as in Figure 2, so the NMDS does not collapse; that leaves `r is_result$n_nmds` of the `r is_result$n_samples_used` samples. 75% ellipses and 999 permutations for PERMANOVA (stress = `r round(is_result$nmds_stress, 3)`, R2 = `r round(is_result$permanova_r2, 3)`, `r perm_p_text(is_result$permanova_p)`). The seed is `r RANDOM_SEED`.
 

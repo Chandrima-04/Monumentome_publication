@@ -35,6 +35,11 @@ environment (conda, or CI on Linux) does not need this.
 The `Render figures` GitHub Actions workflow repeats this check on Linux and
 uploads the rendered figures as an artifact.
 
+After the 2026-11-30 statistical revisions (see `CHANGELOG.md`), the outputs of
+Figures 1, 2, 4, 5, S2, S4 and S7 and both HTML notebooks were regenerated in the
+same environment and committed. The other figures in `paper_output/` are the
+original renders.
+
 ## Determinism
 
 * `RANDOM_SEED = 123` is set before every stochastic call: UMAP (`n_threads = 1`),

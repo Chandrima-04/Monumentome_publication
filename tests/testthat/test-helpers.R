@@ -129,4 +129,19 @@ test_that("jaccard_beta drops singletons, is seeded, and returns a 2-D ordinatio
   expect_equal(dim(a$scores), c(30L, 2L))
   expect_identical(a$scores, b$scores)
   expect_identical(a$permanova$`Pr(>F)`, b$permanova$`Pr(>F)`)
+  # PERMDISP is reported alongside PERMANOVA and is reproducible.
+  expect_true(a$dispersion_p > 0 && a$dispersion_p <= 1)
+  expect_identical(a$dispersion_p, b$dispersion_p)
+})
+
+test_that("jaccard_beta detects unequal dispersion that PERMANOVA alone would conflate", {
+  skip_if_not_installed("vegan")
+  set.seed(7)
+  tight <- matrix(rbinom(15 * 60, 1, 0.9), nrow = 15)
+  loose <- matrix(rbinom(15 * 60, 1, 0.3), nrow = 15)
+  mat <- rbind(tight, loose)
+  rownames(mat) <- paste0("s", 1:30)
+  colnames(mat) <- paste0("t", 1:60)
+  res <- h$jaccard_beta(mat, rep(c("tight", "loose"), each = 15), nperm = 199)
+  expect_lt(res$dispersion_p, 0.05)
 })

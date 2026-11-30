@@ -306,8 +306,13 @@ jaccard_beta <- function(mat, group, nperm = 999L, seed = 123L, trymax = 200L, m
   scores <- as.data.frame(vegan::scores(nmds, display = "sites"))
   names(scores) <- c("NMDS1", "NMDS2")
   rownames(scores) <- rownames(pa)
+  # PERMANOVA is sensitive to differences in spread as well as in location, so the
+  # homogeneity of group dispersions is tested alongside it (PERMDISP).
+  set.seed(seed)
+  dispersion <- vegan::permutest(vegan::betadisper(d, grp$focal_group), permutations = nperm)
   list(
     dist = d, permanova = permanova, nmds = nmds, scores = scores, stress = nmds$stress,
+    dispersion = dispersion, dispersion_p = dispersion$tab[["Pr(>F)"]][1],
     dropped_samples = dropped_samples, n_samples = nrow(pa), n_taxa = ncol(pa)
   )
 }
@@ -659,6 +664,12 @@ species_counts <- tibble(
   n_species = colSums(as.matrix(species_rows[, sample_cols, drop = FALSE]) > 0)
 )
 
+# Samples in the metadata with no column in the MetaPhlAn table. They have no profile,
+# so they cannot be analysed; they are listed in the text rather than dropped silently.
+unprofiled_samples <- metadata %>%
+  filter(!sample_type %in% SEQUENCING_CONTROL_TYPES, !sample_name_clean %in% sample_cols) %>%
+  select(sample_name_clean, monument, materials_final)
+
 metadata_analysis <- metadata %>%
   filter(!sample_type %in% SEQUENCING_CONTROL_TYPES) %>%
   left_join(species_counts, by = "sample_name_clean") %>%
@@ -678,6 +689,8 @@ focal_sample_key <- metadata_analysis %>%
   ) %>%
   filter(!is.na(focal_group))
 ```
+
+`r nrow(unprofiled_samples)` samples are marked as sequenced in the metadata but have no column in the MetaPhlAn table, so they have no species profile and are not in any analysis: `r paste0(unprofiled_samples$sample_name_clean, " (", unprofiled_samples$monument, ", ", unprofiled_samples$materials_final, ")", collapse = "; ")`. They are not counted as samples with fewer than 2 species. Four of them would otherwise belong to a focal group (Orpheus marble, and three Charging Bull metal swabs).
 
 # Figure 1. Where Monumentome was sampled, and which samples the paper uses
 
@@ -801,6 +814,8 @@ The combined figure is `paper_output/Figure1_overview.pdf` and `paper_output/Fig
 
 Panels A–D are the UMAP, species-accumulation curve, richness, and Shannon diversity from the analysis notebook. Panels E and F are the Jaccard NMDS and the pairwise Jaccard distances. Each of the six panels is saved as its own PNG in `paper_output/Figure2/`, and the panels that color points by group (A, B, E) carry their own legend.
 
+Swabs are the unit of every test in this figure and the figures that follow. Four of the five focal groups come from a single monument, and several swabs were taken from each monument, so a difference between groups is a difference between those monuments and their materials together, and the swabs are not independent replicates of a material. P-values are descriptive of these samples, not tests of material effects in general.
+
 Each group keeps the material color from Figure 1. Brazil - granite is pink, Israel - others is blue, Israel - rock/stone is green, United States - marble is dark yellow, and United States - metal is brown. Legend names use a plain hyphen so the group names render in the figure font.
 
 ## Panel A. Species-profile UMAP
@@ -817,11 +832,11 @@ Observed species richness and Shannon diversity for each retained focal sample. 
 
 ## Panel E. Jaccard NMDS
 
-Non-metric multidimensional scaling of Jaccard distances among focal samples, using species presence or absence. Species detected in only one sample are omitted, because they push most pairwise distances to 1 and collapse the NMDS; a sample with no remaining species is omitted with them. The subtitle reports the number of samples, the NMDS stress, the PERMANOVA R², and the permutation p-value (999 permutations) for a difference among the five groups. A p-value of 0.001 is the smallest the test can return, so it is written as p < 0.001.
+Non-metric multidimensional scaling of Jaccard distances among focal samples, using species presence or absence. Species detected in only one sample are omitted, because they push most pairwise distances to 1 and collapse the NMDS; a sample with no remaining species is omitted with them. The subtitle reports the number of samples, the NMDS stress, the PERMANOVA R², and the permutation p-value (999 permutations) for a difference among the five groups. Because PERMANOVA also responds to differences in spread, the subtitle adds the permutation p-value of a test for homogeneous group dispersions (PERMDISP, `vegan::betadisper`). The groups differ in dispersion as well as in location, and their sizes range from 14 to 39, so the PERMANOVA R² should be read as a combined difference in centroid and spread. A p-value of 0.001 is the smallest the test can return, so it is written as p < 0.001.
 
 ## Panel F. Median Jaccard distance
 
-The boxplot of every sample pair is replaced by a heatmap of one triangle of the group-by-group matrix. The upper triangle is left blank so each pair is shown once. The diagonal is the median distance among samples inside a group. Every other filled cell is the median distance between samples from two different groups. The printed number is that median.
+The distances are the Jaccard distances of Panel E, so the sample omitted there (no species shared with any other sample after the singleton filter) is omitted here too: 111 of the 112 focal samples. The boxplot of every sample pair is replaced by a heatmap of one triangle of the group-by-group matrix. The upper triangle is left blank so each pair is shown once. The diagonal is the median distance among samples inside a group. Every other filled cell is the median distance between samples from two different groups. The printed number is that median.
 
 ```{r figure2, fig.width=14, fig.height=16.5, out.width="100%"}
 FIG2_DIR <- file.path(OUTPUT_DIR, "Figure2")
@@ -977,6 +992,8 @@ focal_beta <- jaccard_beta(
   seed = RANDOM_SEED
 )
 focal_permanova <- focal_beta$permanova
+# The Panel F text states 111 samples (one has no shared species after the singleton filter).
+stopifnot(focal_beta$n_samples == 111L)
 nmds_data <- focal_species_metadata %>%
   inner_join(tibble::rownames_to_column(focal_beta$scores, "sample_name_clean"), by = "sample_name_clean")
 
@@ -988,8 +1005,9 @@ p_2e <- ggplot(nmds_data, aes(NMDS1, NMDS2, color = focal_group)) +
     tag = "E",
     title = "Jaccard species NMDS",
     subtitle = sprintf(
-      "n = %d; stress = %.3f\nPERMANOVA R2 = %.3f, %s",
-      focal_beta$n_samples, focal_beta$stress, focal_permanova$R2[1], perm_p_text(focal_permanova$`Pr(>F)`[1])
+      "n = %d; stress = %.3f\nPERMANOVA R2 = %.3f, %s\ndispersion (PERMDISP) %s",
+      focal_beta$n_samples, focal_beta$stress, focal_permanova$R2[1], perm_p_text(focal_permanova$`Pr(>F)`[1]),
+      perm_p_text(focal_beta$dispersion_p)
     ),
     x = "NMDS1",
     y = "NMDS2"
@@ -997,28 +1015,28 @@ p_2e <- ggplot(nmds_data, aes(NMDS1, NMDS2, color = focal_group)) +
   paper_theme_continuous() +
   focal_legend_bottom
 
-bray_matrix <- as.matrix(focal_beta$dist)
-pair_index <- which(upper.tri(bray_matrix), arr.ind = TRUE)
+jaccard_matrix <- as.matrix(focal_beta$dist)
+pair_index <- which(upper.tri(jaccard_matrix), arr.ind = TRUE)
 group_lookup <- setNames(as.integer(focal_species_metadata$focal_group), focal_species_metadata$sample_name_clean)
-sample_1 <- rownames(bray_matrix)[pair_index[, 1]]
-sample_2 <- colnames(bray_matrix)[pair_index[, 2]]
+sample_1 <- rownames(jaccard_matrix)[pair_index[, 1]]
+sample_2 <- colnames(jaccard_matrix)[pair_index[, 2]]
 group_1 <- group_lookup[sample_1]
 group_2 <- group_lookup[sample_2]
 
-median_bray <- tibble(
+median_jaccard <- tibble(
   group_low = pmin(group_1, group_2),
   group_high = pmax(group_1, group_2),
-  bray_curtis = bray_matrix[pair_index]
+  jaccard_distance = jaccard_matrix[pair_index]
 ) %>%
   group_by(group_low, group_high) %>%
-  summarise(median_distance = median(bray_curtis), .groups = "drop") %>%
+  summarise(median_distance = median(jaccard_distance), .groups = "drop") %>%
   mutate(
     x = factor(FOCAL_GROUP_LEVELS[group_low], levels = FOCAL_GROUP_LEVELS),
     y = factor(FOCAL_GROUP_LEVELS[group_high], levels = FOCAL_GROUP_LEVELS),
     label = sprintf("%.2f", median_distance)
   )
 
-p_2f <- ggplot(median_bray, aes(x, y, fill = median_distance)) +
+p_2f <- ggplot(median_jaccard, aes(x, y, fill = median_distance)) +
   geom_tile(color = "white", linewidth = gs(0.6)) +
   geom_text(
     aes(label = label, color = ifelse(median_distance > 0.85, "white", "grey10")),
@@ -1269,7 +1287,7 @@ The combined figure is `paper_output/Figure3_overlap_composition.pdf` and `paper
 
 # Figure 4. PAIS-NN ecosystems of the insertion sequences
 
-A is the stacked ecosystem assignment for each sample with at least 200 IS, from `input/PAIS_NN_results_min200IS_UPDATE.xlsx`. Each bar is one sample, grouped by focal group and ordered by its largest ecosystem, and the colored strip under the bars is the focal group. Ecosystems that never reach 10% of any sample are pooled into one grey class, except Marine, which is sixth by mean proportion and is kept as its own class. B to G are the six ecosystems with the highest mean proportion: one boxplot per focal group, with a Kruskal-Wallis test and pairwise Mann-Whitney tests (BH-adjusted). The three Tel Megiddo `control` swabs are kept, as in the earlier figures.
+A is the stacked ecosystem assignment for each sample with at least 200 IS, from `input/PAIS_NN_results_min200IS_UPDATE.xlsx`. Each bar is one sample, grouped by focal group and ordered by its largest ecosystem, and the colored strip under the bars is the focal group. Ecosystems that never reach 10% of any sample are pooled into one grey class, except Marine, which is sixth by mean proportion and is kept as its own class. B to G are the six ecosystems with the highest mean proportion: one boxplot per focal group, with a Kruskal-Wallis test and pairwise Mann-Whitney tests. The pairwise p-values are Benjamini-Hochberg adjusted as one family across all six panels (60 tests), and brackets are drawn only in panels whose Kruskal-Wallis test has p < 0.05. The three Tel Megiddo `control` swabs are kept, as in the earlier figures.
 
 ```{r figure4, fig.width=14, fig.height=16, out.width="100%"}
 FIG4_DIR <- file.path(OUTPUT_DIR, "Figure4")
@@ -1340,15 +1358,26 @@ pais_result <- local({
   pairwise_list <- vector("list", length(box_ecos))
   names(pairwise_list) <- box_ecos
   kw_p <- setNames(rep(NA_real_, length(box_ecos)), box_ecos)
-  for (i in seq_along(box_ecos)) {
-    eco <- box_ecos[[i]]
-    dat <- pais %>%
+  eco_data <- setNames(vector("list", length(box_ecos)), box_ecos)
+  for (eco in box_ecos) {
+    eco_data[[eco]] <- pais %>%
       filter(Ecosystem_PAISNN == eco) %>%
       mutate(pct = 100 * Proportion_PAISNN)
-    kw <- kruskal.test(pct ~ focal_group, data = dat)
-    pw <- pairwise_mannwhitney(dat$pct, dat$focal_group)
-    kw_p[[eco]] <- kw$p.value
-    pairwise_list[[eco]] <- pw
+    kw_p[[eco]] <- kruskal.test(pct ~ focal_group, data = eco_data[[eco]])$p.value
+    pairwise_list[[eco]] <- pairwise_mannwhitney(eco_data[[eco]]$pct, eco_data[[eco]]$focal_group)
+  }
+  # One Benjamini-Hochberg family across every pairwise test in the six panels, not one
+  # family per panel. Pairs are only shown for a panel whose Kruskal-Wallis test is
+  # significant (a gatekeeping step, so no bracket contradicts its own omnibus test).
+  all_pairwise <- bind_rows(pairwise_list, .id = "ecosystem")
+  all_pairwise$p_adj <- p.adjust(all_pairwise$p_raw, method = "BH")
+  pairwise_list <- split(all_pairwise[, setdiff(names(all_pairwise), "ecosystem")], all_pairwise$ecosystem)[box_ecos]
+  for (i in seq_along(box_ecos)) {
+    eco <- box_ecos[[i]]
+    dat <- eco_data[[eco]]
+    kw <- list(p.value = kw_p[[eco]])
+    pw <- pairwise_list[[eco]]
+    if (!is.finite(kw$p.value) || kw$p.value >= 0.05) pw$p_adj <- NA_real_
     br <- mw_bracket_data(dat$pct, dat$focal_group, pw)
     p_box <- ggplot(dat, aes(focal_group, pct, color = focal_group, fill = focal_group)) +
       geom_boxplot(outlier.shape = NA, alpha = 0.35) +
@@ -1449,7 +1478,7 @@ The combined figure is `paper_output/Figure4_pais_nn.pdf` and `paper_output/Figu
 
 # Figure 5. Human-derived reads, and Charging Bull versus Fearless Girl
 
-The figure has six panels. Panel A is the human-read percentage removed during host filtering, one box per original monument inside the focal groups, on the same retained samples as the later ecology (at least 2 detected species). Collapsed site codes are not used here, so Charging Bull and Fearless Girl are two separate boxes instead of one pooled NYC box. Panel B is species richness against that human-read percentage for all 112 focal swabs. Points use the focal-group colors. The black line is the linear fit, and the label gives its intercept, slope, R², and P. Panels C–F stay inside Charging Bull and Fearless Girl. C is the number of samples at each swabbed location. D is the human-derived DNA removed at locations sampled at least twice; the single Unknown swab stays in C and is left out of D. E is one panel with three Venn diagrams together: species, genera, and phyla shared by the two monuments, using the MetaPhlAn ranks as reported. F is the core-species heatmap: the union of species present in at least 75% of Charging Bull samples or 75% of Fearless Girl samples. The same two colors mark the monuments wherever a monument is colored: Charging Bull vermillion, Fearless Girl purple. Panel A is not colored by monument, because it compares six monuments at once. A–E fit one 170 mm page; F is a second page.
+The figure has six panels. Panel A is the human-read percentage removed during host filtering, one box per original monument inside the focal groups, on the same retained samples as the later ecology (at least 2 detected species). Collapsed site codes are not used here, so Charging Bull and Fearless Girl are two separate boxes instead of one pooled NYC box. Panel B is species richness against that human-read percentage for all 112 focal swabs. Points use the focal-group colors. The black line is the linear fit, and the label gives its intercept, slope, R², and P, followed by the Spearman rank correlation and its P. The linear fit pools groups that differ strongly in both human reads and richness (United States - metal against the rest), so the rank correlation is the less assumption-laden summary; both show no association. Panels C–F stay inside Charging Bull and Fearless Girl. C is the number of samples at each swabbed location. D is the human-derived DNA removed at locations sampled at least twice; the single Unknown swab stays in C and is left out of D. E is one panel with three Venn diagrams together: species, genera, and phyla shared by the two monuments, using the MetaPhlAn ranks as reported. F is the core-species heatmap: the union of species present in at least 75% of Charging Bull samples or 75% of Fearless Girl samples. The same two colors mark the monuments wherever a monument is colored: Charging Bull vermillion, Fearless Girl purple. Panel A is not colored by monument, because it compares six monuments at once. A–E fit one 170 mm page; F is a second page.
 
 ```{r figure5, fig.width=16, fig.height=36, out.width="100%"}
 FIG5_DIR <- file.path(OUTPUT_DIR, "Figure5")
@@ -1495,12 +1524,18 @@ stopifnot(nrow(richness_human) == 112L)
 
 richness_fit <- lm(richness ~ human_read_percent, data = richness_human)
 richness_fit_summary <- summary(richness_fit)
+# The pooled linear fit is dominated by the contrast between United States - metal and the
+# other groups, so a rank correlation, which does not assume linearity, is reported with it.
+richness_spearman <- cor.test(richness_human$human_read_percent, richness_human$richness,
+                              method = "spearman", exact = FALSE)
 fit_label <- sprintf(
-  "y = %.1f + %.2fx\nR2 = %.3f\nP = %.3g\nn = %d",
+  "y = %.1f + %.2fx\nR2 = %.3f\nP = %.3g\nSpearman rho = %.2f\nP = %.3g\nn = %d",
   unname(coef(richness_fit)[1]),
   unname(coef(richness_fit)[2]),
   richness_fit_summary$r.squared,
   richness_fit_summary$coefficients[2, 4],
+  unname(richness_spearman$estimate),
+  richness_spearman$p.value,
   nrow(richness_human)
 )
 

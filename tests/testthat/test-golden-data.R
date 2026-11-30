@@ -64,3 +64,37 @@ test_that("Figure 1B counts monument samples only, not sequencing controls (regr
   expect_match(chunk[start + 1L], "filter\\(!sample_type %in% SEQUENCING_CONTROL_TYPES\\)")
   expect_true(any(grepl("stopifnot(sum(original_counts$n_samples) == 216L)", chunk, fixed = TRUE)))
 })
+
+test_that("figure code keeps the review fixes in place (regression)", {
+  main <- readLines(repo_file("paper_figures.Rmd"), encoding = "UTF-8")
+  supp <- readLines(repo_file("supplementary_figures.Rmd"), encoding = "UTF-8")
+  # S2A: samples without a MetaPhlAn profile are not plotted as 0 species.
+  load <- rmd_chunk(repo_file("supplementary_figures.Rmd"), "load-size-data")
+  expect_true(any(grepl("filter(sample_name_clean %in% sample_cols)", load, fixed = TRUE)))
+  # S2B: no paired test of clean against original bases (true by construction).
+  expect_false(any(grepl("wilcox_test", supp)))
+  # Figure 4: one BH family across all panels, gated on the Kruskal-Wallis test.
+  fig4 <- rmd_chunk(repo_file("paper_figures.Rmd"), "figure4")
+  expect_true(any(grepl('all_pairwise$p_adj <- p.adjust(all_pairwise$p_raw, method = "BH")', fig4, fixed = TRUE)))
+  expect_true(any(grepl("kw$p.value >= 0.05) pw$p_adj <- NA_real_", fig4, fixed = TRUE)))
+  # Figure 5B reports a rank correlation next to the linear fit.
+  fig5 <- rmd_chunk(repo_file("paper_figures.Rmd"), "figure5")
+  expect_true(any(grepl('method = "spearman"', fig5, fixed = TRUE)))
+  # Unprofiled samples are listed, not dropped silently.
+  expect_true(any(grepl("unprofiled_samples <- metadata", main, fixed = TRUE)))
+})
+
+test_that("five sequenced samples have no MetaPhlAn profile", {
+  md <- read_csv(repo_file("input", "Monumentome_metadata.csv"), show_col_types = FALSE, name_repair = "unique")
+  cols <- names(read_tsv(repo_file("input", "metaphlan_merged_all_taxa_decontaminated.tsv"),
+                         comment = "#", n_max = 1, show_col_types = FALSE))
+  ids <- str_remove(md$sample_name, "_S[0-9]+.*$")
+  missing <- ids[!md$sample_type %in% c("positive_control", "negative_control") &
+                   !ids %in% str_remove(cols, "_S[0-9]+.*$")]
+  expect_setequal(missing, c("BC-0302366932", "BC-0302366878", "BC-0302382633", "BC-0302381989", "BC-0302378790"))
+})
+
+test_that("the metadata carries no names of people", {
+  md <- read_csv(repo_file("input", "Monumentome_metadata.csv"), show_col_types = FALSE, name_repair = "unique")
+  expect_false("who_swabbed" %in% names(md))
+})
