@@ -48,6 +48,9 @@ scheme in `docs/releasing.md`.
 - **UMAP layouts kept.** The CI render produced a different UMAP layout (newer
   `uwot`/`irlba`), so Figure 2A, Supplementary Figure 3, the Figure 2 page and both
   HTML notebooks keep the original layout (see `docs/reproducibility.md`).
+- **`uwot` pinned to 0.1.16** in `environment.yml` and `DESCRIPTION` (installed from
+  the CRAN archive via `Remotes`). It reproduces the original UMAP layout on macOS
+  arm64 but not on Linux, so the committed UMAP figures remain the reference.
 
 ### Removed
 - `who_swabbed` column (names of people) from `input/Monumentome_metadata.csv`; it
