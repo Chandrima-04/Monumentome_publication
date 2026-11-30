@@ -37,20 +37,28 @@ uploads the rendered figures as an artifact.
 
 ### Committed figures
 
-Since 2026-11-30 every file in `paper_output/` and both HTML notebooks come from the
-`Render figures` GitHub Actions workflow (run 46448697642, commit `8035ecf`, Ubuntu
-26.04, R 4.6.2, packages from Posit Public Package Manager on that date), not from the
-authors' original machine.
+Since 2026-11-30 most files in `paper_output/` come from the `Render figures` GitHub
+Actions workflow (run 46448697642, commit `8035ecf`, Ubuntu 26.04, R 4.6.2, packages
+from Posit Public Package Manager on that date), not from the authors' original
+machine. The exceptions keep the original UMAP layout (see below).
 
 * The three tables in `paper_output/` and all of `input/` are byte-identical to the
   earlier renders.
 * Bar charts, box plots, heatmaps, Venn diagrams and trees show the same data; they
   differ from the original renders only in font rendering and spacing.
-* **The UMAP embeddings (Figure 2A, Supplementary Figure 3) have a different layout.**
-  The same seed and settings give different coordinates under newer `uwot`/`irlba`
-  versions. Group membership and the samples are unchanged, but the picture is not
-  the one in the original manuscript draft. If the manuscript figure must match an
-  earlier layout, re-render on the original package versions.
+* **UMAP layouts are kept from the original render.** The same seed and settings give
+  different UMAP coordinates under newer `uwot`/`irlba` versions (the CI render
+  produced a rotated, rearranged embedding of the same samples). So these files keep
+  the original layout and were *not* taken from CI:
+  * `paper_output/Figure2/Figure2A_umap.png`, `paper_output/FigureS3/*.png`,
+    `paper_output/FigureS3_umap_confounders.{png,pdf}` – the authors' original renders;
+  * `paper_output/Figure2_focal_groups.{png,pdf}` and both HTML notebooks – rendered
+    locally with `uwot` 0.1.16, which reproduces the original layout, and including
+    every revision listed in `CHANGELOG.md`.
+
+  A future render with newer packages will change the UMAP layout again. Before
+  committing re-rendered figures, compare Figure 2A and S3 with the committed ones,
+  and restore them (`git checkout <commit> -- <files>`) if the layout must be kept.
 
 ## Determinism
 

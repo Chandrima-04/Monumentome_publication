@@ -42,11 +42,12 @@ scheme in `docs/releasing.md`.
 - `paper_figures.html`, `supplementary_figures.html` and the outputs of Figures 2,
   4, 5, S2, S4 and S7 are regenerated.
 
-- **All figures re-rendered on CI.** Every file in `paper_output/` and both HTML
-  notebooks are replaced by the output of the `Render figures` workflow on Linux with
-  R 4.6.2. Data tables are unchanged. The UMAP layouts in Figure 2A and Supplementary
-  Figure 3 differ from the earlier renders (package-version sensitivity of UMAP);
-  everything else differs only in font rendering.
+- **Figures re-rendered on CI.** Files in `paper_output/` are replaced by the output
+  of the `Render figures` workflow on Linux with R 4.6.2; they differ from the earlier
+  renders only in font rendering. Data tables are unchanged.
+- **UMAP layouts kept.** The CI render produced a different UMAP layout (newer
+  `uwot`/`irlba`), so Figure 2A, Supplementary Figure 3, the Figure 2 page and both
+  HTML notebooks keep the original layout (see `docs/reproducibility.md`).
 
 ### Removed
 - `who_swabbed` column (names of people) from `input/Monumentome_metadata.csv`; it
