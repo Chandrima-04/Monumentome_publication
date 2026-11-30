@@ -7,10 +7,10 @@
 # sample list. Every path defaults to the location used for the published
 # analysis and can be overridden with an environment variable, e.g.:
 #   JOB_FILE=samples.txt TRIM_DIR=/data/trimmed HOSTFREE_DIR=/data/hostfree \
-#     BOWTIE2_INDEX=/ref/GRCh38_noalt_as/GRCh38_noalt_as sbatch --array=0-231 bowtie_humanremoval.sh
+#     BOWTIE2_INDEX=/ref/GRCh38_noalt_as/GRCh38_noalt_as sbatch bowtie_humanremoval.sh
 #
-# Note: --array=0 below runs only the first sample. Pass --array on the sbatch
-# command line (as above) to process the whole list.
+# The array range covers the 232 samples of the published run, like the other
+# two steps. Override it with --array on the sbatch command line for a subset.
 
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
@@ -18,7 +18,7 @@
 #SBATCH --time=48:00:00
 #SBATCH --mem=16GB
 #SBATCH --job-name=Bowtie2-Mapping
-#SBATCH --array=0
+#SBATCH --array=0-231
 
 # shellcheck source=/dev/null
 source ~/.bashrc

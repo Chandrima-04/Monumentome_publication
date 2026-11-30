@@ -17,8 +17,9 @@
 #SBATCH --mem=8GB
 #SBATCH --job-name=Trim-Galore
 #SBATCH --array=0-231
-#SBATCH --mail-user=cb4603@nyu.edu
 #SBATCH --mail-type=FAIL
+# Failure e-mails go to the submitting user. To send them elsewhere, add
+#   --mail-user=<address>   on the sbatch command line.
 
 # shellcheck source=/dev/null
 source ~/.bashrc
