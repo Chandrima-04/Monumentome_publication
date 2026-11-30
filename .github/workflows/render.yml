@@ -1,0 +1,80 @@
+# End-to-end check: render both notebooks from a clean checkout and confirm that
+# (1) every chunk runs, and (2) the decontaminated MetaPhlAn table and noise list
+# regenerated from the raw table match the committed ones.
+#
+# Rendered HTML and figures are uploaded as a workflow artifact for review. They
+# are never committed back automatically: updating paper_output/ is a deliberate
+# maintainer action.
+name: Render figures
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "*.Rmd"
+      - "decontaminate_metaphlan.R"
+      - "input/**"
+      - "paper_assets/**"
+      - "DESCRIPTION"
+  schedule:
+    - cron: "17 6 1 * *"   # monthly, to catch upstream package breakage
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LANG: C.UTF-8
+  LC_ALL: C.UTF-8
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: r-lib/actions/setup-pandoc@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2
+
+      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2
+
+      - name: Render main figures
+        run: Rscript -e 'rmarkdown::render("paper_figures.Rmd")'
+
+      - name: Render supplementary figures
+        run: Rscript -e 'rmarkdown::render("supplementary_figures.Rmd")'
+
+      - name: Decontaminated inputs are unchanged
+        run: git diff --exit-code -- input/
+
+      - name: Summarise figure changes
+        if: always()
+        run: |
+          {
+            echo "### Files changed by the render"
+            echo '```'
+            git status --short -- paper_output '*.html' || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          Rscript -e 'writeLines(capture.output(sessionInfo()), "sessionInfo.txt")'
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: rendered-figures
+          path: |
+            paper_figures.html
+            supplementary_figures.html
+            paper_output/
+            sessionInfo.txt
+          retention-days: 14
