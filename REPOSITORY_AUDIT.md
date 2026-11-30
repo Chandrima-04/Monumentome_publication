@@ -158,10 +158,11 @@ Follow-up commits after the audit, at the maintainer's request:
 19. `9cba610` `build:` install the pinned `uwot` from the CRAN archive (`Remotes:`)
 20. `e8599e0` `docs:` record that the pin does not reproduce the UMAP layout on Linux
 21. `7809de1` `build:` remove the `uwot` pin, since it did not make the layout reproducible
+22. `0ac8cde` `docs:` this report updated with commits 13–21 and the current status
 
-A render on `7809de1` (run 46519516630, `uwot` 0.2.5) matched the committed figures
-except for PDF timestamps and the UMAP layouts, so it was not committed; the original
-UMAP figures remain the reference.
+Renders on `7809de1` (run 46519516630) and `0ac8cde` (run 46531714487), both with
+`uwot` 0.2.5, matched the committed figures except for PDF timestamps and the UMAP
+layouts, so they were not committed; the original UMAP figures remain the reference.
 
 **History rewrite (2026-11-30).** The names of the people who swabbed each sample
 were removed from every commit of `main` and `develop`: the original metadata CSV was
@@ -190,9 +191,9 @@ other clones and in GitHub's cache for the closed PR #1 until GitHub Support pur
 | ShellCheck | `make shellcheck` | 0 findings | Verified |
 | Clean checkout | `git archive HEAD` → `make check` | all pass | Verified |
 | Golden regression | in the test suite | decontaminated table and noise list identical | Verified |
-| Full render | `Render figures` workflow on GitHub | pass on `7809de1` (run 46519516630); inputs unchanged; outputs match except UMAP layout and PDF dates | Verified |
+| Full render | `Render figures` workflow on GitHub | pass on `0ac8cde` (run 46531714487); inputs unchanged; outputs match except UMAP layout and PDF dates | Verified |
 | Conda environment | `mamba env create` | solve OK; install blocked by the sandbox | Partially verified |
-| CI workflows | `CI` on GitHub | pass on `7809de1` (run 46507978279): tests, lint, ShellCheck | Verified |
+| CI workflows | `CI` on GitHub | pass on `0ac8cde` (run 46521585227): tests, lint, ShellCheck | Verified |
 | Markdown links | script over README and docs | all relative links resolve | Verified |
 | SLURM scripts on the cluster | – | – | Not verified (no cluster access) |
 | CITATION.cff schema | YAML parses | `cffconvert --validate` not run | Partially verified |
