@@ -43,6 +43,8 @@ Imports:
     tidyr,
     uwot (== 0.1.16),
     vegan
+Remotes:
+    uwot@0.1.16
 Suggests:
     covr,
     lintr,
