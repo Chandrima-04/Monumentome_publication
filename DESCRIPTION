@@ -41,7 +41,7 @@ Imports:
     stringr,
     tibble,
     tidyr,
-    uwot,
+    uwot (== 0.1.16),
     vegan
 Suggests:
     covr,
