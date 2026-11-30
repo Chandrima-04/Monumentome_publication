@@ -1,6 +1,6 @@
 # Repository audit – Monumentome_publication
 
-**Date:** 2026-11-30 · **Branch:** `develop` (from `main` @ `fb672b3`) · **Scope:** whole repository
+**Date:** 2026-11-30 · **Branch:** `develop` (from `main` @ `ca4c4d1`) · **Scope:** whole repository
 
 ## 1. Executive summary
 
@@ -127,25 +127,41 @@ Checked by two independent reviews with executable checks against the real data:
 
 ## 5. Changes implemented
 
-Eight commits on `develop`, in Conventional Commits style:
+Commits on `develop`, in Conventional Commits style. The hashes are those after
+the history rewrite of 2026-11-30 (see below).
 
-1. `fix:` idempotent, atomic decontamination output (F1, F6, F7)
-2. `fix:` fail-fast, quoted, path-configurable SLURM scripts (F2, F3)
-3. `docs:` S3/S7 text aligned with the code (F4, F5)
-4. `test:` testthat suite
+1. `480d060` `fix:` idempotent, atomic decontamination output (F1, F6, F7)
+2. `641843b` `fix:` fail-fast, quoted, path-configurable SLURM scripts (F2, F3)
+3. `55b1842` `docs:` S3/S7 text aligned with the code (F4, F5)
+4. `8a84972` `test:` testthat suite
    - **Ground-truth tests:** a synthetic table checked by hand.
    - **Golden-file regression:** regenerates the decontaminated table from the study data and compares it exactly.
    - **Helper unit tests:** run against chunks evaluated straight from the notebook.
    - **Drift guards:** for the duplicated code.
-5. `build:` `DESCRIPTION`, `environment.yml`, `Makefile`, `.lintr`, `scripts/coverage.R`
-6. `ci:` `ci.yml` (tests, coverage, lint, ShellCheck), `render.yml` (full render plus a check that inputs are unchanged, with figures as an artifact), Dependabot
-7. `docs:` README, logo, `docs/` (architecture, methods, reproducibility, developer guide, troubleshooting, releasing, 2 ADRs, known issues)
-8. `docs:` `AGENTS.md`, `CITATION.cff`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, issue and PR templates
+5. `c486a60` `build:` `DESCRIPTION`, `environment.yml`, `Makefile`, `.lintr`, `scripts/coverage.R`
+6. `e99eadd` `ci:` `ci.yml` (tests, coverage, lint, ShellCheck), `render.yml` (full render plus a check that inputs are unchanged, with figures as an artifact), Dependabot
+7. `a9a6b0c` `docs:` README, logo, `docs/` (architecture, methods, reproducibility, developer guide, troubleshooting, releasing, 2 ADRs, known issues)
+8. `5dfe941` `docs:` `AGENTS.md`, `CITATION.cff`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, issue and PR templates
+9. `d40d36a` `docs:` this audit report
+
+Follow-up commits after the audit, at the maintainer's request:
+
+10. `6152e6c` `fix:` Figure 1B excludes the sequencing controls (K1)
+11. `7bc522a` `chore:` remove a personal e-mail address from `trim_gallore.sh`; Bowtie2 array range 0-231. (This commit originally also dropped the `who_swabbed` column; after the history rewrite the column is absent from every commit, so the commit no longer touches the metadata.)
+12. `e1a6b58` `fix:` statistical revisions and disclosures (K2–K4, Q1–Q8); regenerated Figures 2, 4, 5, S2, S4, S7 and both HTML notebooks
+
+**History rewrite (2026-11-30).** The names of the people who swabbed each sample
+were removed from every commit of `main` and `develop`: the original metadata CSV was
+replaced by the version without the `who_swabbed` column, and the early
+`input/Monumentome_metadata.xls` (deleted in the original history) was removed. Every
+commit hash changed. The original `main` head `fb672b3` is now `ca4c4d1`. Commit
+messages and content are otherwise unchanged. Copies of the old history may persist in
+other clones and in GitHub's cache for the closed PR #1 until GitHub Support purges it.
 
 **Deliberately not done:**
 
 - **No move to `src/`, and no extraction of helpers into a package.** Both notebooks are self-contained by design; see ADR 0001. Drift tests replace the safety a single copy would give.
-- **No re-rendered figures committed.** The committed figures are the manuscript versions.
+- **No re-rendered figures committed during the audit itself.** The figures changed by the later revisions (commits 10 and 12) were regenerated and committed; the rest are the manuscript versions.
 - **No `renv.lock`.** A lockfile made on this machine would record my versions, not the authors'. `environment.yml` and `DESCRIPTION` declare what is needed instead.
 - **No performance work.** Renders take about 1 minute each and decontamination about 3 s, so there is no bottleneck worth the risk.
 - **No code of conduct.** A single-author analysis repository; add one if outside contributions grow.
