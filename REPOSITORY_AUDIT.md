@@ -83,7 +83,7 @@ Severity scale: P0 = critical, P1 = high, P2 = moderate, P3 = minor, P4 = option
 
 | ID | Sev | Location | Finding | Impact |
 | --- | --- | --- | --- | --- |
-| K1 | P2 | `paper_figures.Rmd` Fig 1B | Counts 13 sequencing controls as monument samples; the 7 air controls appear as "others" | 229 → 216 bars; Thessaloniki 14 → 8 (6th → 8th) |
+| K1 | P2 | `paper_figures.Rmd` Fig 1B | Counted 13 sequencing controls as monument samples. **Fixed after the audit at the author's request** (see CHANGELOG) | 229 → 216 bars; Thessaloniki 14 → 8 (6th → 8th) |
 | K2 | P2 | `supplementary_figures.Rmd` S2A | 4 samples without a profile are plotted as 0 species and included in Spearman | rho 0.812 → 0.833; n 215 → 211 |
 | K3 | P2 | both notebooks | 5 "Sequenced" samples have no MetaPhlAn profile and are dropped silently (4 would be focal) | None on figures; Methods should explain |
 | K4 | P3 | S7 | 8 focal samples have no IS rows and are dropped; if that means "zero IS", panels A/C change | KW p ≈ 0.28 would change |

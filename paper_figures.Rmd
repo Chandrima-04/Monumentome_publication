@@ -689,7 +689,7 @@ Panel A is `paper_assets/Figure1A_map.png`, with the panel letter added. It is n
 
 ## Panel B. Original sampling structure
 
-Panel B counts every sample in the metadata, one bar per `monument_final` label. Stack segments are material. Bars run from the largest sample size on the left to the smallest on the right. Underscores in the monument labels are printed as spaces. This panel is the full collection, before the species filter used later in the paper.
+Panel B counts every monument sample in the metadata, one bar per `monument_final` label. The 2 positive standards and 11 negative controls are sequencing controls, not monument samples, so they are left out, as everywhere else in the paper; they are shown in Supplementary Figure 1. That leaves 216 of the 229 metadata rows. The three Tel Megiddo swabs typed `control` are touched-rock swabs and are counted. Stack segments are material. Bars run from the largest sample size on the left to the smallest on the right. Underscores in the monument labels are printed as spaces. This panel is the full collection, before the species filter used later in the paper.
 
 ## Panel C. Five focal monument–material groups
 
@@ -698,9 +698,14 @@ Panel C counts only samples kept for analysis: at least 2 detected species, and 
 ```{r figure1, fig.width=13.5, fig.height=16.4, out.width="100%"}
 FIG1_DIR <- file.path(OUTPUT_DIR, "Figure1")
 
+# Sequencing controls are logged against the monument where they were taken, but
+# they are not monument samples (see SEQUENCING_CONTROL_TYPES).
 original_counts <- metadata %>%
+  filter(!sample_type %in% SEQUENCING_CONTROL_TYPES) %>%
   count(monument_label, materials_plot, name = "n_samples") %>%
   filter(materials_plot %in% MATERIAL_LEVELS)
+# The panel text states 216 monument samples (229 metadata rows minus 13 sequencing controls).
+stopifnot(sum(original_counts$n_samples) == 216L)
 
 monument_order <- original_counts %>%
   group_by(monument_label) %>%

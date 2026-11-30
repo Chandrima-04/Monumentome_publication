@@ -6,9 +6,20 @@ scheme in `docs/releasing.md`.
 
 ## [Unreleased]
 
-No published number or figure changed in this release. Re-rendering reproduces
-the committed tables byte-for-byte and the figures up to font and anti-aliasing
-differences.
+### Changed (results)
+- **Figure 1B** no longer counts the 13 sequencing controls (2 positive
+  standards, 11 negative controls) as monument samples, matching the rule used
+  everywhere else in the paper. Bars now total 216 instead of 229. Changes:
+  Thessaloniki Monument 14 → 8 (6th → 8th), Seoul Tower 10 → 9 (8th → 7th),
+  Ulaanbaatar Monument 7th → 6th, Soldiers Nat Monument 30 → 28, Fort McHenry
+  24 → 22, Minas Gerais 8 → 7, Horse Rider Statue 4 → 3. Figure 1C and every
+  statistic are unchanged. `paper_output/Figure1/Figure1B_original_sampling.png`
+  and `paper_output/Figure1_overview.{png,pdf}` are regenerated;
+  `paper_figures.html` still shows the old panel until the next full render.
+
+Apart from Figure 1B, no published number or figure changed. Re-rendering
+reproduces the committed tables byte-for-byte and the other figures up to font
+and anti-aliasing differences.
 
 ### Fixed
 - `decontaminate_metaphlan()` no longer rewrites

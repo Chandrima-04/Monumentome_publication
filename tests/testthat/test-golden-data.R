@@ -51,3 +51,16 @@ test_that("the metadata has unique sample names and the expected control counts"
   expect_true(all(QC_POSITIVE_CONTROLS %in% str_remove(md$sample_name[md$sample_type == "positive_control"], "_S[0-9]+.*$")))
   expect_false(any(str_remove(md$sample_name, "_S[0-9]+.*$") %in% MISLABELED_SAMPLES))
 })
+
+test_that("Figure 1B counts monument samples only, not sequencing controls (regression)", {
+  md <- read_csv(repo_file("input", "Monumentome_metadata.csv"), show_col_types = FALSE, name_repair = "unique")
+  monument_samples <- md[!md$sample_type %in% c("positive_control", "negative_control"), ]
+  expect_equal(nrow(md), 229L)
+  expect_equal(nrow(monument_samples), 216L)
+  # The figure chunk must drop the controls before counting.
+  chunk <- rmd_chunk(repo_file("paper_figures.Rmd"), "figure1")
+  start <- grep("^original_counts <- metadata %>%", chunk)
+  expect_length(start, 1L)
+  expect_match(chunk[start + 1L], "filter\\(!sample_type %in% SEQUENCING_CONTROL_TYPES\\)")
+  expect_true(any(grepl("stopifnot(sum(original_counts$n_samples) == 216L)", chunk, fixed = TRUE)))
+})

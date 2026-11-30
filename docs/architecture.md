@@ -74,6 +74,7 @@ taller than A4 allows.
 | Set | Definition | n |
 | --- | --- | --- |
 | Metadata | `input/Monumentome_metadata.csv` | 229 |
+| Monument samples (Figure 1B) | metadata minus the 2 positive and 11 negative sequencing controls | 216 |
 | Profiled | columns of the decontaminated table (mislabeled controls removed) | 224 |
 | Analysis | not a positive/negative control, at least 2 detected species | varies by figure |
 | Focal | analysis samples in one of the five monument–material groups | 112 (14/15/15/29/39) |
