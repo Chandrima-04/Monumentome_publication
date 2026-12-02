@@ -55,14 +55,14 @@ test_that("the metadata has unique sample names and the expected control counts"
 test_that("Figure 1B counts monument samples only, not sequencing controls (regression)", {
   md <- read_csv(repo_file("input", "Monumentome_metadata.csv"), show_col_types = FALSE, name_repair = "unique")
   monument_samples <- md[!md$sample_type %in% c("positive_control", "negative_control"), ]
-  expect_equal(nrow(md), 229L)
-  expect_equal(nrow(monument_samples), 216L)
+  expect_equal(nrow(md), 228L)
+  expect_equal(nrow(monument_samples), 215L)
   # The figure chunk must drop the controls before counting.
   chunk <- rmd_chunk(repo_file("paper_figures.Rmd"), "figure1")
   start <- grep("^original_counts <- metadata %>%", chunk)
   expect_length(start, 1L)
   expect_match(chunk[start + 1L], "filter\\(!sample_type %in% SEQUENCING_CONTROL_TYPES\\)")
-  expect_true(any(grepl("stopifnot(sum(original_counts$n_samples) == 216L)", chunk, fixed = TRUE)))
+  expect_true(any(grepl("stopifnot(sum(original_counts$n_samples) == 215L)", chunk, fixed = TRUE)))
 })
 
 test_that("figure code keeps the review fixes in place (regression)", {
@@ -84,14 +84,14 @@ test_that("figure code keeps the review fixes in place (regression)", {
   expect_true(any(grepl("unprofiled_samples <- metadata", main, fixed = TRUE)))
 })
 
-test_that("five sequenced samples have no MetaPhlAn profile", {
+test_that("four sequenced samples have no MetaPhlAn profile", {
   md <- read_csv(repo_file("input", "Monumentome_metadata.csv"), show_col_types = FALSE, name_repair = "unique")
   cols <- names(read_tsv(repo_file("input", "metaphlan_merged_all_taxa_decontaminated.tsv"),
                          comment = "#", n_max = 1, show_col_types = FALSE))
   ids <- str_remove(md$sample_name, "_S[0-9]+.*$")
   missing <- ids[!md$sample_type %in% c("positive_control", "negative_control") &
                    !ids %in% str_remove(cols, "_S[0-9]+.*$")]
-  expect_setequal(missing, c("BC-0302366932", "BC-0302366878", "BC-0302382633", "BC-0302381989", "BC-0302378790"))
+  expect_setequal(missing, c("BC-0302366878", "BC-0302382633", "BC-0302381989", "BC-0302378790"))
 })
 
 test_that("the metadata carries no names of people", {

@@ -33,7 +33,7 @@ rendering. The weaknesses were all in engineering:
 
 - Figure 1B counts the sequencing controls (K1).
 - Figure S2A plots 4 samples that have no profile as "0 species" (K2).
-- 5 sequenced samples are dropped without any message (K3).
+- 4 sequenced samples are dropped without any message (K3).
 - Several tests treat repeated swabs from one monument as independent samples (Q2).
 
 ## 2. Inventory
@@ -83,9 +83,9 @@ Severity scale: P0 = critical, P1 = high, P2 = moderate, P3 = minor, P4 = option
 
 | ID | Sev | Location | Finding | Impact |
 | --- | --- | --- | --- | --- |
-| K1 | P2 | `paper_figures.Rmd` Fig 1B | Counted 13 sequencing controls as monument samples. **Fixed after the audit at the author's request** (see CHANGELOG) | 229 → 216 bars; Thessaloniki 14 → 8 (6th → 8th) |
+| K1 | P2 | `paper_figures.Rmd` Fig 1B | Counted 13 sequencing controls as monument samples. **Fixed after the audit at the author's request; no-data record removed 2026-12-02** (see CHANGELOG) | 228 → 215 bars; Thessaloniki 14 → 8 (6th → 8th) |
 | K2 | P2 | `supplementary_figures.Rmd` S2A | 4 samples without a profile are plotted as 0 species and included in Spearman | rho 0.812 → 0.833; n 215 → 211 |
-| K3 | P2 | both notebooks | 5 "Sequenced" samples have no MetaPhlAn profile and are dropped silently (4 would be focal) | None on figures; Methods should explain |
+| K3 | P2 | both notebooks | 4 "Sequenced" samples have no MetaPhlAn profile and are dropped silently (all 4 would be focal) | None on figures; Methods should explain |
 | K4 | P3 | S7 | 8 focal samples have no IS rows and are dropped; if that means "zero IS", panels A/C change | KW p ≈ 0.28 would change |
 
 ### Scientific questions (no code defect)

@@ -9,10 +9,12 @@ scheme in `docs/releasing.md`.
 ### Changed (results)
 - **Figure 1B** no longer counts the 13 sequencing controls (2 positive
   standards, 11 negative controls) as monument samples, matching the rule used
-  everywhere else in the paper. Bars now total 216 instead of 229. Changes:
+  everywhere else in the paper. The metadata also excludes `BC-0302366932`, an
+  experiment record with no read counts or MetaPhlAn profile. Bars now total
+  215 instead of 228. Changes:
   Thessaloniki Monument 14 → 8 (6th → 8th), Seoul Tower 10 → 9 (8th → 7th),
   Ulaanbaatar Monument 7th → 6th, Soldiers Nat Monument 30 → 28, Fort McHenry
-  24 → 22, Minas Gerais 8 → 7, Horse Rider Statue 4 → 3. Figure 1C and every
+  23 → 21, Minas Gerais 8 → 7, Horse Rider Statue 4 → 3. Figure 1C and every
   statistic are unchanged. `paper_output/Figure1/Figure1B_original_sampling.png`
   and `paper_output/Figure1_overview.{png,pdf}` are regenerated;
 
@@ -34,7 +36,7 @@ scheme in `docs/releasing.md`.
 - **Figure S2B**: the paired Wilcoxon test of clean vs original bases (true by
   construction) and its asterisks are removed; each monument is labelled with the
   median percentage of bases kept, with a table of the range.
-- **Text**: the 5 sequenced samples without a profile are now listed in
+- **Text**: the 4 sequenced samples without a profile are now listed in
   `paper_figures.Rmd`; the S7 text states that 8 focal samples have no IS rows;
   S4 states that genome bins and unclassified clades count as taxa; S6 states the
   exact-name matching and how conflicting directory rows are combined; Figure 2
